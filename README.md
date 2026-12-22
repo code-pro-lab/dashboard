@@ -31,3 +31,5 @@ El proyecto aparece en el dashboard en la siguiente actualización diaria.
 - **Con atraso:** la fecha proyectada supera la fecha planificada del milestone.
 - **Historial:** cada ejecución guarda la foto del día en `data/historial/`.
 - **Fallas:** si un proyecto no se puede leer, se conservan sus últimos datos y se avisa en la página.
+- **Cierres de sprint:** los issues con la etiqueta `progress` y un título como `21 dic – 15 ene (10 dias)` marcan sprints, no tareas. Si un milestone los tiene, su avance es sprints cerrados sobre el total y no se muestra proyección. Figura con atraso si vence un sprint o el milestone sin cerrarse.
+- **Alias:** en `config-proyectos.json`, `alias` une varias cuentas de una misma persona.

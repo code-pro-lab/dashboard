@@ -108,6 +108,8 @@
   .marca-t.proy.ok .punto { border-color: var(--en-tiempo); }
   .marca-t .etiqueta { position: absolute; top: -1.1rem; font-size: .8rem; font-weight: 700; white-space: nowrap; }
   .marca-t .etiqueta.al-borde { right: 0; }
+  .cierre { position: absolute; top: 1.375rem; width: .5rem; height: .5rem; border-radius: 50%; transform: translateX(-50%); background: var(--superficie); border: 2px solid var(--glaciar); }
+  .cierre.cerrado { background: var(--en-tiempo); border-color: var(--superficie); width: .75rem; height: .75rem; top: 1.25rem; }
   .hoy { position: absolute; top: .4rem; bottom: -.2rem; width: 2px; background: var(--tinta); transform: translateX(-1px); }
   .hoy span { position: absolute; top: 2.9rem; left: 50%; transform: translateX(-50%); font-size: .8rem; font-weight: 700; white-space: nowrap; }
   .extremos { display: flex; justify-content: space-between; color: var(--tenue); font-size: .85rem; margin-top: 1.6rem; }
@@ -260,6 +262,7 @@ function veredicto(p) {
   const ms = p.milestones.find((m) => m.estado !== 'completo' && m.total);
   if (p.estado === 'completo') return 'Todas las versiones planificadas están completas.';
   if (!ms) return 'Todavía no hay versiones con tareas asignadas para estimar el avance.';
+  if (ms.unidad === 'sprints') return `${ms.titulo} lleva ${ms.cerrados} de ${ms.total} sprints completados${ms.planificado ? `, con fecha objetivo el ${fmt(ms.planificado)}` : ''}.`;
   if (!ms.planificado) return `${ms.titulo} lleva ${ms.progreso}% completado. Falta definir su fecha objetivo.`;
   if (!ms.proyectado) return `${ms.titulo} lleva ${ms.progreso}% completado, con fecha objetivo el ${fmt(ms.planificado)}. Aún no hay ritmo suficiente para proyectar.`;
   const dif = diasEntre(ms.planificado, ms.proyectado);
@@ -269,7 +272,7 @@ function veredicto(p) {
 
 function timeline(p) {
   const hoy = new Date().toISOString().slice(0, 10);
-  const fechas = [p.inicio, hoy, ...p.milestones.flatMap((m) => [m.planificado, m.proyectado])].filter(Boolean).sort();
+  const fechas = [p.inicio, hoy, ...p.milestones.flatMap((m) => [m.planificado, m.proyectado, ...(m.sprints || []).map((s) => s.fin)])].filter(Boolean).sort();
   const inicio = fechas[0];
   const fin = fechas.at(-1);
   const total = Math.max(diasEntre(inicio, fin), 1);
@@ -278,19 +281,24 @@ function timeline(p) {
     m.planificado && `<div class="marca-t plan" style="left:${pos(m.planificado)}%" title="${esc(m.titulo)} planificado: ${fmt(m.planificado)}"><span class="etiqueta ${pos(m.planificado) > 90 ? 'al-borde' : ''}">${esc(m.titulo)}</span><span class="punto"></span></div>`,
     m.proyectado && m.estado !== 'completo' && `<div class="marca-t proy ${m.estado === 'atrasado' ? '' : 'ok'}" style="left:${pos(m.proyectado)}%" title="${esc(m.titulo)} proyectado: ${fmt(m.proyectado)}"><span class="punto"></span></div>`,
   ]).filter(Boolean).join('');
+  const cierres = p.milestones.flatMap((m) => m.sprints || []).filter((s) => s.fin);
+  const puntos = cierres.map((s) => `<div class="cierre ${s.cerrado ? 'cerrado' : ''}" style="left:${pos(s.fin)}%" title="Sprint ${esc(s.titulo)}: ${s.cerrado ? 'cerrado' : 'pendiente'}"></div>`).join('');
+  const hayProyeccion = p.milestones.some((m) => m.proyectado && m.estado !== 'completo');
   return `<div class="timeline">
     <p class="veredicto">${veredicto(p)}</p>
     <div class="pista" role="img" aria-label="Línea de tiempo del proyecto desde ${fmt(inicio)} hasta ${fmt(fin)}">
       <div class="riel"></div>
       <div class="transcurrido" style="width:${pos(hoy)}%"></div>
       <div class="hoy" style="left:${pos(hoy)}%"><span>Hoy</span></div>
-      ${marcas}
+      ${puntos}${marcas}
     </div>
     <div class="extremos"><span>Inicio ${fmt(inicio)}</span><span>${fmt(fin)}</span></div>
     <div class="leyenda">
       <span><i style="background:var(--tinta)"></i>Fecha planificada</span>
-      <span><i style="border:2px dashed var(--en-tiempo)"></i>Proyección en tiempo</span>
-      <span><i style="border:2px dashed var(--atrasado)"></i>Proyección con atraso</span>
+      ${cierres.length ? `<span><i style="background:var(--en-tiempo)"></i>Sprint cerrado</span>
+      <span><i style="border:2px solid var(--glaciar)"></i>Sprint pendiente</span>` : ''}
+      ${hayProyeccion ? `<span><i style="border:2px dashed var(--en-tiempo)"></i>Proyección en tiempo</span>
+      <span><i style="border:2px dashed var(--atrasado)"></i>Proyección con atraso</span>` : ''}
     </div>
   </div>`;
 }
@@ -301,7 +309,7 @@ function milestones(p) {
     <div class="milestone">
       <div class="linea1"><a href="${esc(m.url)}"><strong>${esc(m.titulo)}</strong></a>${estado(m.estado)}</div>
       ${barra(m.progreso)}
-      <div class="detalle">${m.cerrados} de ${m.total} tareas (${m.progreso}%). Planificado: ${fmt(m.planificado)}. Proyectado: ${fmt(m.proyectado)}.</div>
+      <div class="detalle">${m.cerrados} de ${m.total} ${m.unidad || 'tareas'} (${m.progreso}%). Planificado: ${fmt(m.planificado)}.${m.proyectado && m.estado !== 'completo' ? ` Proyectado: ${fmt(m.proyectado)}.` : ''}</div>
     </div>`).join('')}</div>`;
 }
 

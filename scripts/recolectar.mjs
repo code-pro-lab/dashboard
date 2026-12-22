@@ -6,6 +6,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 const ORG = process.env.ORG || 'code-pro-lab';
 const TOPIC = process.env.TOPIC || 'codepro-lab-proyecto';
 const TOKEN = process.env.GH_TOKEN;
+const ETIQUETA_SPRINT = 'progress'; // issues que marcan el cierre de un sprint, no son tareas
 const DIAS = 24 * 60 * 60 * 1000;
 
 if (!TOKEN) {
@@ -79,6 +80,18 @@ const Q_ITEMS = `query($id:ID!,$cursor:String){ node(id:$id){ ... on ProjectV2 {
 const fechaISO = (d) => new Date(d).toISOString().slice(0, 10);
 const sumarDias = (fecha, dias) => new Date(new Date(fecha).getTime() + dias * DIAS);
 
+// Fecha de cierre a partir de un título como "21 dic – 15 ene (10 dias)".
+const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+function finDelTitulo(titulo, creado) {
+  const m = titulo.toLowerCase().match(/[–—-]\s*(\d{1,2})\s+([a-z]{3})/);
+  const mes = m ? MESES.indexOf(m[2]) : -1;
+  if (mes < 0) return null;
+  const base = new Date(creado);
+  const fin = new Date(Date.UTC(base.getUTCFullYear(), mes, Number(m[1])));
+  if (fin < sumarDias(base, -31)) fin.setUTCFullYear(fin.getUTCFullYear() + 1);
+  return fechaISO(fin);
+}
+
 function lunesDe(fecha) {
   const d = new Date(fecha);
   d.setUTCHours(0, 0, 0, 0);
@@ -90,7 +103,11 @@ async function recolectarRepo(repo, hoy, base = {}) {
   const avisos = [];
   const vars = { org: ORG, repo: repo.name };
   const meta = (await gql(Q_META, vars)).repository;
-  const issues = await paginar(Q_ISSUES, vars, (d) => d.repository.issues);
+  const todos = await paginar(Q_ISSUES, vars, (d) => d.repository.issues);
+  const esCierre = (i) => i.labels.nodes.some((l) => l.name === ETIQUETA_SPRINT);
+  const cierres = todos.filter(esCierre);
+  const issues = todos.filter((i) => !esCierre(i));
+  const numerosCierre = new Set(cierres.map((i) => i.number));
   const prs = await paginar(Q_PRS, vars, (d) => d.repository.pullRequests);
 
   // proyecto.json del repo (opcional) tiene prioridad sobre config-proyectos.json.
@@ -105,15 +122,23 @@ async function recolectarRepo(repo, hoy, base = {}) {
 
   // Milestones: avance, fecha planificada y fecha proyectada según la velocidad.
   const milestones = meta.milestones.nodes.map((m) => {
-    const propios = issues.filter((i) => i.milestone?.title === m.title);
+    // Si el milestone tiene cierres de sprint, el avance se mide en sprints; si no, en tareas.
+    const sprints = cierres.filter((i) => i.milestone?.title === m.title)
+      .map((i) => ({ titulo: i.title, url: i.url, fin: finDelTitulo(i.title, i.createdAt), cerrado: i.state === 'CLOSED' }))
+      .sort((a, b) => (a.fin || '9').localeCompare(b.fin || '9'));
+    const porSprints = sprints.length > 0;
+    const propios = todos.filter((i) => i.milestone?.title === m.title && esCierre(i) === porSprints);
     const cerrados = propios.filter((i) => i.state === 'CLOSED').length;
     const abiertos = propios.length - cerrados;
     let proyectado = null;
     if (propios.length && abiertos === 0) proyectado = fechaISO(m.closedAt || hoy);
-    else if (propios.length && velocidad > 0) proyectado = fechaISO(sumarDias(hoy, Math.ceil((abiertos / velocidad) * 7)));
+    else if (!porSprints && propios.length && velocidad > 0) proyectado = fechaISO(sumarDias(hoy, Math.ceil((abiertos / velocidad) * 7)));
     let estado = 'sin-datos';
     if (propios.length && abiertos === 0) estado = 'completo';
-    else if (m.dueOn && proyectado) estado = proyectado > fechaISO(m.dueOn) ? 'atrasado' : 'en-tiempo';
+    else if (porSprints) {
+      const vencido = [...sprints.filter((s) => !s.cerrado).map((s) => s.fin), m.dueOn && fechaISO(m.dueOn)].some((f) => f && f < fechaISO(hoy));
+      estado = vencido ? 'atrasado' : 'en-tiempo';
+    } else if (m.dueOn && proyectado) estado = proyectado > fechaISO(m.dueOn) ? 'atrasado' : 'en-tiempo';
     else if (m.dueOn && fechaISO(m.dueOn) < fechaISO(hoy) && abiertos > 0) estado = 'atrasado';
     return {
       titulo: m.title,
@@ -121,6 +146,8 @@ async function recolectarRepo(repo, hoy, base = {}) {
       url: m.url,
       planificado: m.dueOn ? fechaISO(m.dueOn) : null,
       proyectado,
+      unidad: porSprints ? 'sprints' : 'tareas',
+      sprints,
       total: propios.length,
       cerrados,
       progreso: propios.length ? Math.round((cerrados / propios.length) * 100) : 0,
@@ -145,7 +172,7 @@ async function recolectarRepo(repo, hoy, base = {}) {
       if (actual) {
         const items = await paginar(Q_ITEMS, { id: project.id }, (d) => d.node.items);
         const tareas = items
-          .filter((it) => it.fieldValues.nodes.some((v) => v?.iterationId === actual.id))
+          .filter((it) => it.fieldValues.nodes.some((v) => v?.iterationId === actual.id) && !numerosCierre.has(it.content?.number))
           .map((it) => {
             const estado = it.fieldValues.nodes.find((v) => v?.field?.name === 'Status')?.name || 'Sin estado';
             return { titulo: it.content?.title || '(sin título)', numero: it.content?.number || null, url: it.content?.url || null, estado, hecha: estado === 'Done' || ['CLOSED', 'MERGED'].includes(it.content?.state) };
@@ -169,12 +196,14 @@ async function recolectarRepo(repo, hoy, base = {}) {
   }
 
   // Contribuciones por persona (sin ranking: se ordena alfabéticamente en la página).
+  // "alias" une las cuentas de una misma persona.
   const equipo = {};
+  const quien = (login) => config.alias?.[login] || login;
   const persona = (login) => (equipo[login] ??= { issuesCerrados: 0, prsFusionados: 0, revisiones: 0 });
-  for (const i of issues) if (i.state === 'CLOSED') for (const a of i.assignees.nodes) persona(a.login).issuesCerrados++;
+  for (const i of issues) if (i.state === 'CLOSED') for (const a of i.assignees.nodes) persona(quien(a.login)).issuesCerrados++;
   for (const p of prs) {
-    if (p.state === 'MERGED' && p.author) persona(p.author.login).prsFusionados++;
-    const revisores = new Set(p.reviews.nodes.map((r) => r.author?.login).filter((l) => l && l !== p.author?.login));
+    if (p.state === 'MERGED' && p.author) persona(quien(p.author.login)).prsFusionados++;
+    const revisores = new Set(p.reviews.nodes.map((r) => r.author && quien(r.author.login)).filter((l) => l && l !== (p.author && quien(p.author.login))));
     for (const l of revisores) persona(l).revisiones++;
   }
 
