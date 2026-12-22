@@ -47,6 +47,10 @@ const Q_META = `query($org:String!,$repo:String!){ repository(owner:$org, name:$
   object(expression:"HEAD:proyecto.json"){ ... on Blob { text } }
   milestones(first:30, orderBy:{field:DUE_DATE, direction:ASC}){
     nodes{ title description dueOn state createdAt closedAt url } }
+} }`;
+
+// El tablero se consulta aparte: necesita el permiso read:project y no debe frenar el resto.
+const Q_TABLERO = `query($org:String!,$repo:String!){ repository(owner:$org, name:$repo){
   projectsV2(first:1){ nodes{ id title url
     fields(first:30){ nodes{ ... on ProjectV2IterationField { name
       configuration{ iterations{ id title startDate duration }
@@ -67,7 +71,7 @@ const Q_PRS = `query($org:String!,$repo:String!,$cursor:String){ repository(owne
 const Q_ITEMS = `query($id:ID!,$cursor:String){ node(id:$id){ ... on ProjectV2 {
   items(first:100, after:$cursor){ pageInfo{hasNextPage endCursor}
     nodes{
-      content{ ... on Issue { number title url } ... on PullRequest { number title url } ... on DraftIssue { title } }
+      content{ ... on Issue { number title url state } ... on PullRequest { number title url state } ... on DraftIssue { title } }
       fieldValues(first:20){ nodes{
         ... on ProjectV2ItemFieldSingleSelectValue { name field{ ... on ProjectV2FieldCommon { name } } }
         ... on ProjectV2ItemFieldIterationValue { iterationId field{ ... on ProjectV2FieldCommon { name } } } } } } } } } }`;
@@ -82,14 +86,16 @@ function lunesDe(fecha) {
   return d;
 }
 
-async function recolectarRepo(repo, hoy) {
+async function recolectarRepo(repo, hoy, base = {}) {
+  const avisos = [];
   const vars = { org: ORG, repo: repo.name };
   const meta = (await gql(Q_META, vars)).repository;
   const issues = await paginar(Q_ISSUES, vars, (d) => d.repository.issues);
   const prs = await paginar(Q_PRS, vars, (d) => d.repository.pullRequests);
 
-  let config = {};
-  try { config = meta.object ? JSON.parse(meta.object.text) : {}; }
+  // proyecto.json del repo (opcional) tiene prioridad sobre config-proyectos.json.
+  let config = base;
+  try { if (meta.object) config = { ...base, ...JSON.parse(meta.object.text) }; }
   catch { console.warn(`proyecto.json de ${repo.name} no es un JSON válido; se ignora.`); }
 
   // Velocidad: issues cerrados por semana en las últimas 4 semanas.
@@ -104,7 +110,7 @@ async function recolectarRepo(repo, hoy) {
     const abiertos = propios.length - cerrados;
     let proyectado = null;
     if (propios.length && abiertos === 0) proyectado = fechaISO(m.closedAt || hoy);
-    else if (velocidad > 0) proyectado = fechaISO(sumarDias(hoy, Math.ceil((abiertos / velocidad) * 7)));
+    else if (propios.length && velocidad > 0) proyectado = fechaISO(sumarDias(hoy, Math.ceil((abiertos / velocidad) * 7)));
     let estado = 'sin-datos';
     if (propios.length && abiertos === 0) estado = 'completo';
     else if (m.dueOn && proyectado) estado = proyectado > fechaISO(m.dueOn) ? 'atrasado' : 'en-tiempo';
@@ -124,31 +130,42 @@ async function recolectarRepo(repo, hoy) {
 
   // Sprint actual desde el campo de iteración del Project.
   let sprint = null;
-  const project = meta.projectsV2.nodes[0];
-  if (project) {
-    const campo = project.fields.nodes.find((f) => f && f.configuration);
-    const iteraciones = campo
-      ? [...campo.configuration.iterations, ...campo.configuration.completedIterations]
-      : [];
-    const actual = iteraciones.find((it) => {
-      const inicio = new Date(it.startDate);
-      return inicio <= hoy && hoy < sumarDias(inicio, it.duration);
-    });
-    if (actual) {
-      const items = await paginar(Q_ITEMS, { id: project.id }, (d) => d.node.items);
-      const tareas = items
-        .filter((it) => it.fieldValues.nodes.some((v) => v?.iterationId === actual.id))
-        .map((it) => {
-          const estado = it.fieldValues.nodes.find((v) => v?.field?.name === 'Status')?.name || 'Sin estado';
-          return { titulo: it.content?.title || '(sin título)', numero: it.content?.number || null, url: it.content?.url || null, estado };
-        });
-      sprint = {
-        titulo: actual.title,
-        inicio: actual.startDate,
-        fin: fechaISO(sumarDias(actual.startDate, actual.duration - 1)),
-        tareas,
-      };
+  let project = null;
+  try {
+    project = (await gql(Q_TABLERO, vars)).repository.projectsV2.nodes.find(Boolean) || null;
+    if (project) {
+      const campo = project.fields.nodes.find((f) => f && f.configuration);
+      const iteraciones = campo
+        ? [...campo.configuration.iterations, ...campo.configuration.completedIterations]
+        : [];
+      const actual = iteraciones.find((it) => {
+        const inicio = new Date(it.startDate);
+        return inicio <= hoy && hoy < sumarDias(inicio, it.duration);
+      });
+      if (actual) {
+        const items = await paginar(Q_ITEMS, { id: project.id }, (d) => d.node.items);
+        const tareas = items
+          .filter((it) => it.fieldValues.nodes.some((v) => v?.iterationId === actual.id))
+          .map((it) => {
+            const estado = it.fieldValues.nodes.find((v) => v?.field?.name === 'Status')?.name || 'Sin estado';
+            return { titulo: it.content?.title || '(sin título)', numero: it.content?.number || null, url: it.content?.url || null, estado, hecha: estado === 'Done' || ['CLOSED', 'MERGED'].includes(it.content?.state) };
+          });
+        const hechas = tareas.filter((t) => t.hecha).length;
+        sprint = {
+          titulo: actual.title,
+          inicio: actual.startDate,
+          fin: fechaISO(sumarDias(actual.startDate, actual.duration - 1)),
+          total: tareas.length,
+          hechas,
+          progreso: tareas.length ? Math.round((hechas / tareas.length) * 100) : 0,
+          tareas,
+        };
+      }
     }
+    if (!project) avisos.push('El repositorio no tiene un tablero vinculado, por eso no se muestra el sprint.');
+  } catch (e) {
+    console.warn(`::warning::No se pudo leer el tablero de ${repo.name}. Revisá que el token tenga read:project. ${e.message.replace(/\s+/g, ' ')}`);
+    avisos.push('No se pudo leer el tablero, por eso no se muestra el sprint.');
   }
 
   // Contribuciones por persona (sin ranking: se ordena alfabéticamente en la página).
@@ -185,6 +202,9 @@ async function recolectarRepo(repo, hoy) {
   const totalMs = milestones.reduce((s, m) => s + m.total, 0);
   const cerradosMs = milestones.reduce((s, m) => s + m.cerrados, 0);
 
+  if (!milestones.length) avisos.push('Falta crear los milestones para medir el avance de las versiones.');
+  else if (!totalMs) avisos.push('Los milestones todavía no tienen tareas asignadas.');
+
   let estado = 'sin-datos';
   if (milestones.length && abiertas.length === 0) estado = 'completo';
   else if (abiertas.some((m) => m.estado === 'atrasado')) estado = 'atrasado';
@@ -201,6 +221,7 @@ async function recolectarRepo(repo, hoy) {
     finPlanificado: fechasPlan.at(-1) || null,
     finProyectado: fechasProy.at(-1) || null,
     estado,
+    avisos,
     progreso: totalMs ? Math.round((cerradosMs / totalMs) * 100) : 0,
     resumen: {
       issuesAbiertos: issues.filter((i) => i.state === 'OPEN').length,
@@ -238,17 +259,34 @@ async function main() {
   await mkdir('data/proyectos', { recursive: true });
   await mkdir('data/historial', { recursive: true });
 
+  // Un repo se incluye si tiene el topic o si figura en config-proyectos.json.
+  const config = JSON.parse(await readFile('config-proyectos.json', 'utf8'));
   const repos = (await paginar(Q_REPOS, { org: ORG }, (d) => d.organization.repositories))
-    .filter((r) => !r.isArchived && r.repositoryTopics.nodes.some((t) => t.topic.name === TOPIC));
-  console.log(`Repos con el topic "${TOPIC}": ${repos.map((r) => r.name).join(', ') || 'ninguno'}`);
+    .filter((r) => !r.isArchived && (Object.hasOwn(config, r.name) || r.repositoryTopics.nodes.some((t) => t.topic.name === TOPIC)));
+  console.log(`Proyectos: ${repos.map((r) => r.name).join(', ') || 'ninguno'}`);
 
   const indice = [];
   for (const repo of repos) {
-    const proyecto = await recolectarRepo(repo, hoy);
-    proyecto.historial = await guardarHistorial(proyecto, hoy);
-    await writeFile(`data/proyectos/${repo.name}.json`, JSON.stringify(proyecto, null, 2));
-    const { repo: r, nombre, descripcion, url, inicio, finPlanificado, finProyectado, estado, progreso } = proyecto;
-    indice.push({ repo: r, nombre, descripcion, url, inicio, finPlanificado, finProyectado, estado, progreso });
+    const ruta = `data/proyectos/${repo.name}.json`;
+    let proyecto;
+    try {
+      proyecto = await recolectarRepo(repo, hoy, config[repo.name]);
+      proyecto.actualizado = hoy.toISOString();
+      proyecto.historial = await guardarHistorial(proyecto, hoy);
+    } catch (e) {
+      // Si un proyecto falla, se conservan sus últimos datos y los demás siguen.
+      console.warn(`::warning::No se pudo actualizar ${repo.name}. ${e.message.replace(/\s+/g, ' ')}`);
+      try { proyecto = JSON.parse(await readFile(ruta, 'utf8')); } catch { continue; }
+      proyecto.desactualizado = true;
+    }
+    await writeFile(ruta, JSON.stringify(proyecto, null, 2));
+    const { repo: r, nombre, descripcion, url, inicio, finPlanificado, finProyectado, estado, progreso, desactualizado } = proyecto;
+    const s = proyecto.sprint;
+    indice.push({
+      repo: r, nombre, descripcion, url, inicio, finPlanificado, finProyectado, estado, progreso, desactualizado,
+      conVersiones: proyecto.milestones.some((m) => m.total),
+      sprint: s && { titulo: s.titulo, fin: s.fin, total: s.total, hechas: s.hechas, progreso: s.progreso },
+    });
   }
 
   await writeFile('data/proyectos.json', JSON.stringify({ org: ORG, actualizado: hoy.toISOString(), proyectos: indice }, null, 2));
