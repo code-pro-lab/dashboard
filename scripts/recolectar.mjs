@@ -72,7 +72,7 @@ const Q_PRS = `query($org:String!,$repo:String!,$cursor:String){ repository(owne
 const Q_ITEMS = `query($id:ID!,$cursor:String){ node(id:$id){ ... on ProjectV2 {
   items(first:100, after:$cursor){ pageInfo{hasNextPage endCursor}
     nodes{
-      content{ ... on Issue { number title url state } ... on PullRequest { number title url state } ... on DraftIssue { title } }
+      content{ ... on Issue { number title url state assignees(first:5){ nodes{ login } } } ... on PullRequest { number title url state } ... on DraftIssue { title } }
       fieldValues(first:20){ nodes{
         ... on ProjectV2ItemFieldSingleSelectValue { name field{ ... on ProjectV2FieldCommon { name } } }
         ... on ProjectV2ItemFieldIterationValue { iterationId field{ ... on ProjectV2FieldCommon { name } } } } } } } } } }`;
@@ -114,6 +114,9 @@ async function recolectarRepo(repo, hoy, base = {}) {
   let config = base;
   try { if (meta.object) config = { ...base, ...JSON.parse(meta.object.text) }; }
   catch { console.warn(`proyecto.json de ${repo.name} no es un JSON válido; se ignora.`); }
+
+  // "alias" une las cuentas de una misma persona.
+  const quien = (login) => config.alias?.[login] || login;
 
   // Velocidad: issues cerrados por semana en las últimas 4 semanas.
   const hace28 = sumarDias(hoy, -28);
@@ -175,7 +178,7 @@ async function recolectarRepo(repo, hoy, base = {}) {
           .filter((it) => it.fieldValues.nodes.some((v) => v?.iterationId === actual.id) && !numerosCierre.has(it.content?.number))
           .map((it) => {
             const estado = it.fieldValues.nodes.find((v) => v?.field?.name === 'Status')?.name || 'Sin estado';
-            return { titulo: it.content?.title || '(sin título)', numero: it.content?.number || null, url: it.content?.url || null, estado, hecha: estado === 'Done' || ['CLOSED', 'MERGED'].includes(it.content?.state) };
+            return { titulo: it.content?.title || '(sin título)', numero: it.content?.number || null, url: it.content?.url || null, responsables: [...new Set((it.content?.assignees?.nodes || []).map((a) => quien(a.login)))], estado, hecha: estado === 'Done' || ['CLOSED', 'MERGED'].includes(it.content?.state) };
           });
         const hechas = tareas.filter((t) => t.hecha).length;
         sprint = {
@@ -196,9 +199,7 @@ async function recolectarRepo(repo, hoy, base = {}) {
   }
 
   // Contribuciones por persona (sin ranking: se ordena alfabéticamente en la página).
-  // "alias" une las cuentas de una misma persona.
   const equipo = {};
-  const quien = (login) => config.alias?.[login] || login;
   const persona = (login) => (equipo[login] ??= { issuesCerrados: 0, prsFusionados: 0, revisiones: 0 });
   for (const i of issues) if (i.state === 'CLOSED') for (const a of i.assignees.nodes) persona(quien(a.login)).issuesCerrados++;
   for (const p of prs) {

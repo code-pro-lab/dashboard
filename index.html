@@ -125,10 +125,21 @@
   .milestone .linea1 { display: flex; justify-content: space-between; gap: 1rem; margin-bottom: .4rem; }
   .milestone .detalle { color: var(--tenue); font-size: .9rem; margin-top: .35rem; }
 
-  .sprint { display: grid; gap: .75rem; }
-  .estado-sprint { background: var(--superficie); border-radius: 8px; padding: .75rem; }
-  .estado-sprint h4 { margin: 0 0 .4rem; font-size: .95rem; display: flex; justify-content: space-between; }
-  .estado-sprint ul { margin: 0; padding-left: 1.1rem; font-size: .9rem; color: var(--tenue); }
+  .seccion-sprint { margin-bottom: 2.5rem; }
+  .tablero { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1rem; margin-top: 1.25rem; align-items: stretch; }
+  .columna { --tono: var(--tenue); background: color-mix(in srgb, var(--tono) 12%, var(--fondo)); border-top: 4px solid var(--tono); border-radius: 10px; padding: .85rem; min-height: 9rem; }
+  .columna.in-progress { --tono: var(--glaciar); }
+  .columna.done { --tono: var(--en-tiempo); }
+  .columna h3 { font-size: 1rem; font-weight: 700; display: flex; justify-content: space-between; align-items: center; margin-bottom: .75rem; }
+  .columna h3 .cuenta { background: var(--superficie); border-radius: 99px; padding: .15rem .6rem; font-size: .85rem; }
+  .columna ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; }
+  .tarjeta { background: var(--superficie); border: 1px solid var(--linea); border-radius: 8px; padding: .7rem .8rem; box-shadow: 0 1px 2px rgb(0 0 0 / .08); overflow-wrap: anywhere; }
+  .tarjeta a { color: var(--tinta); text-decoration: none; }
+  .tarjeta a:hover { text-decoration: underline; }
+  .tarjeta .pie { display: flex; flex-wrap: wrap; gap: .25rem .75rem; margin-top: .5rem; color: var(--tenue); font-size: .8rem; }
+  .persona { display: inline-flex; align-items: center; gap: .3rem; }
+  .persona img { width: 1.25rem; height: 1.25rem; border-radius: 50%; }
+  .columna .vacia { margin: 0; color: var(--tenue); font-size: .9rem; }
 
   .cifras { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin: 0; }
   .cifras div { background: var(--superficie); border-radius: 8px; padding: .85rem 1rem; }
@@ -245,10 +256,10 @@ async function vistaProyecto(repo) {
       <div><h2>${esc(p.nombre)}</h2><p>${esc(p.descripcion)}</p></div>
       <div class="enlaces"><a href="${esc(p.url)}">Ver repositorio</a>${p.project ? `<a href="${esc(p.project.url)}">Ver tablero</a>` : ''}</div>
     </div>
-    ${avisos(p)}${timeline(p)}
+    ${avisos(p)}${timeline(p)}${sprint(p)}
     <div class="columnas">
-      <section><h2>Avance</h2>${milestones(p)}${sprint(p)}</section>
-      <section><h2>Equipo</h2>${cifras(p)}${tablaEquipo(p)}${actividad(p)}</section>
+      <section><h2>Avance</h2>${milestones(p)}${actividad(p)}</section>
+      <section><h2>Equipo</h2>${cifras(p)}${tablaEquipo(p)}</section>
     </div>`;
 }
 
@@ -313,17 +324,25 @@ function milestones(p) {
     </div>`).join('')}</div>`;
 }
 
+function tarjeta(t) {
+  const personas = (t.responsables || []).map((r) => `<span class="persona"><img src="https://github.com/${encodeURIComponent(r)}.png?size=40" alt="" loading="lazy" onerror="this.remove()">${esc(r)}</span>`).join('');
+  return `<li class="tarjeta">${t.url ? `<a href="${esc(t.url)}">${esc(t.titulo)}</a>` : esc(t.titulo)}
+    <div class="pie">${t.numero ? `<span>#${t.numero}</span>` : ''}${personas || '<span>Sin asignar</span>'}</div></li>`;
+}
+
 function sprint(p) {
-  if (!p.sprint) return '<div class="bloque"><h3>Sprint actual</h3><p class="nota">' + (p.project ? 'No hay un sprint en curso en el tablero.' : 'Sin datos del tablero.') + '</p></div>';
+  if (!p.sprint) return `<section class="seccion-sprint"><h2>Sprint actual</h2><p class="nota">${p.project ? 'No hay un sprint en curso en el tablero.' : 'Sin datos del tablero.'}</p></section>`;
   const grupos = {};
   for (const t of p.sprint.tareas) (grupos[t.estado] ??= []).push(t);
   const orden = [...ORDEN_SPRINT, ...Object.keys(grupos).filter((e) => !ORDEN_SPRINT.includes(e))];
-  return `<div class="bloque"><h3>${esc(p.sprint.titulo)}, del ${fmt(p.sprint.inicio, false)} al ${fmt(p.sprint.fin, false)}</h3>
-    ${avance('Avance del sprint', p.sprint.progreso, `${p.sprint.hechas} de ${p.sprint.total} tareas (${p.sprint.progreso}%)`)}
-    <div class="sprint" style="margin-top:1rem">${orden.map((e) => `<div class="estado-sprint">
-      <h4><span>${esc(e)}</span><span>${(grupos[e] || []).length}</span></h4>
-      <ul>${(grupos[e] || []).map((t) => `<li>${t.url ? `<a href="${esc(t.url)}">${esc(t.titulo)}</a>` : esc(t.titulo)}</li>`).join('')}</ul>
-    </div>`).join('')}</div></div>`;
+  return `<section class="seccion-sprint"><h2>${esc(p.sprint.titulo)}</h2>
+    ${avance(`Del ${fmt(p.sprint.inicio, false)} al ${fmt(p.sprint.fin, false)}`, p.sprint.progreso, `${p.sprint.hechas} de ${p.sprint.total} tareas (${p.sprint.progreso}%)`)}
+    <div class="tablero">${orden.map((e) => {
+      const tareas = grupos[e] || [];
+      return `<div class="columna ${esc(e.toLowerCase().replace(/\s+/g, '-'))}">
+      <h3>${esc(e)}<span class="cuenta">${tareas.length}</span></h3>
+      ${tareas.length ? `<ul>${tareas.map(tarjeta).join('')}</ul>` : '<p class="vacia">Sin tareas</p>'}
+    </div>`; }).join('')}</div></section>`;
 }
 
 function cifras(p) {
