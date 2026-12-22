@@ -1,5 +1,25 @@
 {
   "org": "code-pro-lab",
-  "actualizado": "2026-12-22T15:47:36.997Z",
-  "proyectos": []
+  "actualizado": "2026-12-22T16:22:20.739Z",
+  "proyectos": [
+    {
+      "repo": "compalab",
+      "nombre": "CompaLab",
+      "descripcion": "Compañeros de trabajo virtuales con personalidad propia",
+      "url": "https://github.com/code-pro-lab/compalab",
+      "inicio": "2026-11-24",
+      "finPlanificado": "2027-02-28",
+      "finProyectado": "2026-12-28",
+      "estado": "en-tiempo",
+      "progreso": 29,
+      "conVersiones": true,
+      "sprint": {
+        "titulo": "sprint 3 (10 dias)",
+        "fin": "2027-01-15",
+        "total": 5,
+        "hechas": 0,
+        "progreso": 0
+      }
+    }
+  ]
 }
