@@ -9,26 +9,71 @@
     "url": "https://github.com/orgs/code-pro-lab/projects/1"
   },
   "inicio": "2026-11-24",
-  "finPlanificado": "2027-02-28",
-  "finProyectado": "2026-12-28",
+  "finPlanificado": "2027-03-12",
+  "finProyectado": null,
   "estado": "en-tiempo",
   "avisos": [],
   "progreso": 29,
   "resumen": {
-    "issuesAbiertos": 14,
-    "issuesCerrados": 24,
+    "issuesAbiertos": 9,
+    "issuesCerrados": 22,
     "prsAbiertos": 1,
     "prsFusionados": 11,
     "horasPromedioMerge": 37,
-    "velocidadSemanal": 6
+    "velocidadSemanal": 5.5
   },
   "milestones": [
     {
       "titulo": "compalab-v1",
       "descripcion": "MVP funcional de compalab",
       "url": "https://github.com/code-pro-lab/compalab/milestone/1",
-      "planificado": "2027-02-28",
-      "proyectado": "2026-12-28",
+      "planificado": "2027-03-12",
+      "proyectado": null,
+      "unidad": "sprints",
+      "sprints": [
+        {
+          "titulo": "24 nov – 04 dic (9 dias)",
+          "url": "https://github.com/code-pro-lab/compalab/issues/10",
+          "fin": "2026-12-04",
+          "cerrado": true
+        },
+        {
+          "titulo": "9 dic – 18 dic (8 dias)",
+          "url": "https://github.com/code-pro-lab/compalab/issues/11",
+          "fin": "2026-12-18",
+          "cerrado": true
+        },
+        {
+          "titulo": "21 dic – 15 ene (10 dias)",
+          "url": "https://github.com/code-pro-lab/compalab/issues/12",
+          "fin": "2027-01-15",
+          "cerrado": false
+        },
+        {
+          "titulo": "18 ene – 29 ene (10 dias)",
+          "url": "https://github.com/code-pro-lab/compalab/issues/13",
+          "fin": "2027-01-29",
+          "cerrado": false
+        },
+        {
+          "titulo": "1 feb – 12 feb (10 dias)",
+          "url": "https://github.com/code-pro-lab/compalab/issues/14",
+          "fin": "2027-02-12",
+          "cerrado": false
+        },
+        {
+          "titulo": "15 feb – 26 feb (10 dias)",
+          "url": "https://github.com/code-pro-lab/compalab/issues/15",
+          "fin": "2027-02-26",
+          "cerrado": false
+        },
+        {
+          "titulo": "1 mar – 12 mar (10 dias)",
+          "url": "https://github.com/code-pro-lab/compalab/issues/16",
+          "fin": "2027-03-12",
+          "cerrado": false
+        }
+      ],
       "total": 7,
       "cerrados": 2,
       "progreso": 29,
@@ -39,7 +84,7 @@
     "titulo": "sprint 3 (10 dias)",
     "inicio": "2026-12-21",
     "fin": "2027-01-15",
-    "total": 5,
+    "total": 4,
     "hechas": 0,
     "progreso": 0,
     "tareas": [
@@ -47,6 +92,9 @@
         "titulo": "Usuarios, compañeros, historial y auditoría",
         "numero": 33,
         "url": "https://github.com/code-pro-lab/compalab/issues/33",
+        "responsables": [
+          "katherinevarela775"
+        ],
         "estado": "In progress",
         "hecha": false
       },
@@ -54,20 +102,20 @@
         "titulo": "Front: login y panel de RRHH de IA",
         "numero": 35,
         "url": "https://github.com/code-pro-lab/compalab/issues/35",
+        "responsables": [
+          "CarlosScura",
+          "araortigoza"
+        ],
         "estado": "In progress",
-        "hecha": false
-      },
-      {
-        "titulo": "21 dic – 15 ene (10 dias)",
-        "numero": 12,
-        "url": "https://github.com/code-pro-lab/compalab/issues/12",
-        "estado": "Backlog",
         "hecha": false
       },
       {
         "titulo": "Front: elegir compañero y chatear",
         "numero": 34,
         "url": "https://github.com/code-pro-lab/compalab/issues/34",
+        "responsables": [
+          "araortigoza"
+        ],
         "estado": "In progress",
         "hecha": false
       },
@@ -75,6 +123,10 @@
         "titulo": "Integrar usuarios, auth y auditoria del #33 a la estructura de modulos",
         "numero": 54,
         "url": "https://github.com/code-pro-lab/compalab/issues/54",
+        "responsables": [
+          "CarlosScura",
+          "katherinevarela775"
+        ],
         "estado": "In progress",
         "hecha": false
       }
@@ -101,13 +153,8 @@
       "prsFusionados": 8,
       "revisiones": 0
     },
-    "pederseo-dev": {
-      "issuesCerrados": 4,
-      "prsFusionados": 0,
-      "revisiones": 0
-    },
     "pederseo-academy": {
-      "issuesCerrados": 0,
+      "issuesCerrados": 4,
       "prsFusionados": 3,
       "revisiones": 0
     }
@@ -135,7 +182,7 @@
     },
     {
       "semana": "2026-11-30",
-      "issuesCerrados": 6,
+      "issuesCerrados": 5,
       "prsFusionados": 1
     },
     {
@@ -145,7 +192,7 @@
     },
     {
       "semana": "2026-12-14",
-      "issuesCerrados": 13,
+      "issuesCerrados": 12,
       "prsFusionados": 9
     },
     {
@@ -154,13 +201,13 @@
       "prsFusionados": 0
     }
   ],
-  "actualizado": "2026-12-22T16:22:20.739Z",
+  "actualizado": "2026-12-22T18:15:48.306Z",
   "historial": [
     {
       "fecha": "2026-12-22",
       "progreso": 29,
-      "issuesAbiertos": 14,
-      "issuesCerrados": 24
+      "issuesAbiertos": 9,
+      "issuesCerrados": 22
     }
   ]
 }
