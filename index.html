@@ -47,7 +47,7 @@
   }
   a { color: var(--glaciar); }
   a:focus-visible, select:focus-visible { outline: 3px solid var(--glaciar); outline-offset: 2px; }
-  .contenedor { max-width: 1080px; margin: 0 auto; padding: 0 1.25rem; }
+  .contenedor { max-width: 2200px; margin: 0 auto; padding: 0 clamp(1.25rem, 2.5vw, 3rem); }
 
   header.contenedor { padding-top: 2.5rem; padding-bottom: 1.5rem; }
   .marca { color: var(--tenue); margin: 0 0 .25rem; }
@@ -96,7 +96,7 @@
   .cabecera-proyecto p { margin: .4rem 0 0; color: var(--tenue); max-width: 60ch; }
   .enlaces { display: flex; gap: 1.25rem; }
 
-  .timeline { background: var(--superficie); border-radius: 10px; padding: 1.75rem 1.5rem 1.25rem; margin-bottom: 2.5rem; }
+  .timeline { background: var(--superficie); border-radius: 10px; padding: 1.75rem 1.5rem 1.25rem; }
   .veredicto { font-family: var(--titulo); font-size: clamp(1.15rem, 2.4vw, 1.5rem); font-weight: 500; margin: 0 0 2.25rem; max-width: 46ch; }
   .pista { position: relative; height: 3.25rem; margin: 0 .5rem; }
   .riel { position: absolute; left: 0; right: 0; top: 1.25rem; height: .75rem; background: var(--glaciar-suave); border-radius: 99px; }
@@ -116,8 +116,20 @@
   .leyenda { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; color: var(--tenue); font-size: .85rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--linea); }
   .leyenda i { display: inline-block; width: .8rem; height: .8rem; border-radius: 50%; vertical-align: -1px; margin-right: .35rem; }
 
-  .columnas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2.5rem; }
-  @media (max-width: 860px) { .columnas { grid-template-columns: 1fr; } }
+  .paneles { display: grid; gap: 2.5rem; grid-template-columns: minmax(0, 1fr); }
+  .paneles > * { min-width: 0; margin: 0; }
+  .paneles .bloque { margin: 0; }
+  .paneles .nota { margin-bottom: 0; }
+  .p-tiempo { grid-area: tiempo; } .p-sprint { grid-area: sprint; } .p-cifras { grid-area: cifras; }
+  .p-equipo { grid-area: equipo; } .p-versiones { grid-area: versiones; } .p-actividad { grid-area: actividad; }
+  .paneles { grid-template-areas: 'tiempo' 'sprint' 'cifras' 'versiones' 'equipo' 'actividad'; }
+  @media (min-width: 861px) {
+    .paneles { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: 'tiempo tiempo' 'sprint sprint' 'versiones cifras' 'actividad equipo'; }
+  }
+  @media (min-width: 1280px) {
+    .paneles { gap: 2rem; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-areas: 'tiempo tiempo cifras' 'sprint sprint equipo' 'sprint sprint actividad' 'versiones versiones actividad'; grid-template-rows: auto auto 1fr auto; }
+    .paneles .veredicto { max-width: none; }
+  }
   section > h2 { font-size: 1.6rem; margin-bottom: 1.25rem; padding-bottom: .5rem; border-bottom: 2px solid var(--tinta); }
   .bloque { margin-bottom: 2rem; }
 
@@ -125,7 +137,6 @@
   .milestone .linea1 { display: flex; justify-content: space-between; gap: 1rem; margin-bottom: .4rem; }
   .milestone .detalle { color: var(--tenue); font-size: .9rem; margin-top: .35rem; }
 
-  .seccion-sprint { margin-bottom: 2.5rem; }
   .tablero { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1rem; margin-top: 1.25rem; align-items: stretch; }
   .columna { --tono: var(--tenue); background: color-mix(in srgb, var(--tono) 12%, var(--fondo)); border-top: 4px solid var(--tono); border-radius: 10px; padding: .85rem; min-height: 9rem; }
   .columna.in-progress { --tono: var(--glaciar); }
@@ -159,6 +170,39 @@
   .barra.prs { background: var(--en-tiempo); }
   .ejes { display: grid; grid-template-columns: repeat(8, 1fr); gap: .5rem; font-size: .75rem; color: var(--tenue); margin-top: .35rem; text-align: center; }
   .nota { color: var(--tenue); font-size: .9rem; }
+  button { font: inherit; color: var(--tinta); background: var(--superficie); border: 1px solid var(--linea); border-radius: 6px; padding: .55rem 1rem; cursor: pointer; }
+  button:hover { border-color: var(--glaciar); }
+  button:focus-visible { outline: 3px solid var(--glaciar); outline-offset: 2px; }
+  .acciones { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; align-items: center; }
+  .hora { display: none; }
+
+  /* Modo pantalla: todo el proyecto en una sola vista, sin barra de desplazamiento */
+  @media (min-width: 1100px) {
+    .pantalla { font-size: clamp(11px, min(.84vw, 1.5vh), 40px); }
+    .pantalla body { height: 100vh; overflow: hidden; }
+    .pantalla header { display: none; }
+    .pantalla main.contenedor { max-width: none; height: 100vh; padding: 1.5rem 2rem; display: flex; flex-direction: column; }
+    .pantalla .cabecera-proyecto { margin-bottom: 1.25rem; align-items: center; }
+    .pantalla .cabecera-proyecto p { margin-top: .2rem; }
+    .pantalla .enlaces { display: none; }
+    .pantalla .hora { display: block; color: var(--tenue); }
+    .pantalla .paneles { flex: 1; min-height: 0; gap: 1.5rem 2rem; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-areas: 'tiempo tiempo cifras' 'sprint sprint equipo' 'sprint sprint actividad'; grid-template-rows: auto minmax(0, 1fr) auto; }
+    .pantalla .paneles.varias { grid-template-areas: 'tiempo tiempo cifras' 'sprint sprint equipo' 'versiones versiones actividad'; }
+    .pantalla .paneles:not(.varias) .p-versiones { display: none; } /* con una sola versión, la línea de tiempo ya lo dice */
+    .pantalla .paneles > section { display: flex; flex-direction: column; min-height: 0; }
+    .pantalla section > h2 { font-size: 1.35rem; margin-bottom: .8rem; padding-bottom: .35rem; }
+    .pantalla .timeline { padding: 1.25rem 1.5rem 1rem; }
+    .pantalla .veredicto { margin-bottom: 1.75rem; max-width: none; }
+    .pantalla .p-cifras .nota { display: none; }
+    .pantalla .p-cifras .bloque { flex: 1; } .pantalla .cifras { height: 100%; }
+    .pantalla .tablero { flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); grid-auto-rows: minmax(0, 1fr); }
+    .pantalla .columna { display: flex; flex-direction: column; min-height: 0; }
+    .pantalla .auto-scroll { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; align-content: start; }
+    .pantalla .auto-scroll::-webkit-scrollbar { display: none; }
+    .pantalla .p-equipo thead th { position: sticky; top: 0; background: var(--fondo); }
+    .pantalla .p-versiones .auto-scroll { max-height: 12rem; }
+    .pantalla .grafico { height: 7rem; }
+  }
   .solo-lectores { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 </style>
 </head>
@@ -170,7 +214,8 @@
     <label class="selector">Proyecto
       <select id="selector"><option value="">Todos los proyectos</option></select>
     </label>
-    <p class="actualizado" id="actualizado"></p>
+    <div class="acciones"><p class="actualizado" id="actualizado"></p>
+      <button type="button" id="boton-pantalla">Modo pantalla</button></div>
   </div>
 </header>
 <main class="contenedor" id="contenido" aria-live="polite"></main>
@@ -203,6 +248,11 @@ async function cargar(ruta) {
   return res.json();
 }
 
+function mostrarFecha() {
+  document.getElementById('actualizado').textContent =
+    'Datos actualizados el ' + new Date(indice.actualizado).toLocaleString('es-PY', { dateStyle: 'long', timeStyle: 'short' });
+}
+
 async function iniciar() {
   try {
     indice = await cargar('data/proyectos.json');
@@ -211,16 +261,94 @@ async function iniciar() {
       <p>Ejecutá la acción <strong>Actualizar dashboard</strong> desde la pestaña <em>Actions</em> del repo para generar la primera actualización.</p></div>`;
     return;
   }
-  document.getElementById('actualizado').textContent =
-    'Datos actualizados el ' + new Date(indice.actualizado).toLocaleString('es-PY', { dateStyle: 'long', timeStyle: 'short' });
+  mostrarFecha();
   for (const p of indice.proyectos) selector.add(new Option(p.nombre, p.repo));
   selector.addEventListener('change', () => { location.hash = selector.value; });
   window.addEventListener('hashchange', mostrar);
+  if (new URLSearchParams(location.search).has('pantalla')) activarPantalla(true);
+  else mostrar();
+  setInterval(refrescar, 10 * 60 * 1000);
+}
+
+// Vuelve a leer los datos sin recargar la página; si falla, deja los anteriores.
+async function refrescar() {
+  if (!raiz.classList.contains('pantalla')) return;
+  try { indice = await cargar('data/proyectos.json'); } catch { return; }
+  mostrarFecha();
   mostrar();
 }
 
+// Modo pantalla: ?pantalla rota entre los proyectos; ?pantalla#repo deja uno fijo.
+const raiz = document.documentElement;
+const SEGUNDOS_POR_PROYECTO = 60;
+let turno = 0;
+let rotacion = null;
+let bloqueo = null;
+
+async function mantenerEncendida() {
+  try { bloqueo = await navigator.wakeLock.request('screen'); } catch { bloqueo = null; }
+}
+
+function activarPantalla(activa) {
+  raiz.classList.toggle('pantalla', activa);
+  const url = new URL(location.href);
+  activa ? url.searchParams.set('pantalla', '') : url.searchParams.delete('pantalla');
+  history.replaceState(null, '', url);
+  clearInterval(rotacion);
+  if (activa) {
+    mantenerEncendida();
+    rotacion = setInterval(() => {
+      if (location.hash.length > 1 || indice.proyectos.length < 2) return;
+      turno++;
+      mostrar();
+    }, SEGUNDOS_POR_PROYECTO * 1000);
+  } else {
+    bloqueo?.release();
+    bloqueo = null;
+  }
+  mostrar();
+}
+
+document.getElementById('boton-pantalla').addEventListener('click', async () => {
+  try { await raiz.requestFullscreen(); } catch {}
+  if (indice) activarPantalla(true);
+});
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && indice) activarPantalla(false); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && raiz.classList.contains('pantalla')) activarPantalla(false); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && raiz.classList.contains('pantalla')) mantenerEncendida(); });
+
+// Scroll automático de lo que no entra: baja despacio, espera al final y vuelve arriba.
+const PAUSA = 5000;
+const LINEAS_POR_SEGUNDO = 1.5; // en rem, para que la velocidad se vea igual en cualquier pantalla
+const sinMovimiento = matchMedia('(prefers-reduced-motion: reduce)');
+let anterior = 0;
+function desplazar(ahora) {
+  const paso = Math.min(ahora - anterior, 100);
+  const velocidad = LINEAS_POR_SEGUNDO * parseFloat(getComputedStyle(raiz).fontSize);
+  anterior = ahora;
+  if (raiz.classList.contains('pantalla')) {
+    for (const el of document.querySelectorAll('.auto-scroll')) {
+      const maximo = el.scrollHeight - el.clientHeight;
+      if (maximo < 4) continue;
+      el.espera ??= ahora + PAUSA;
+      if (ahora < el.espera) continue;
+      el.posicion ??= 0;
+      if (el.posicion >= maximo) { el.posicion = 0; el.espera = ahora + PAUSA; }
+      else if (sinMovimiento.matches) { el.posicion = Math.min(maximo, el.posicion + el.clientHeight * .8); el.espera = ahora + PAUSA; }
+      else {
+        el.posicion = Math.min(maximo, el.posicion + velocidad * paso / 1000);
+        if (el.posicion >= maximo) el.espera = ahora + PAUSA;
+      }
+      el.scrollTop = el.posicion;
+    }
+  }
+  requestAnimationFrame(desplazar);
+}
+requestAnimationFrame(desplazar);
+
 function mostrar() {
-  const repo = decodeURIComponent(location.hash.slice(1));
+  let repo = decodeURIComponent(location.hash.slice(1));
+  if (!repo && raiz.classList.contains('pantalla') && indice.proyectos.length) repo = indice.proyectos[turno % indice.proyectos.length].repo;
   const existe = indice.proyectos.some((p) => p.repo === repo);
   selector.value = existe ? repo : '';
   existe ? vistaProyecto(repo) : vistaGeneral();
@@ -245,7 +373,7 @@ function vistaGeneral() {
 }
 
 async function vistaProyecto(repo) {
-  contenido.innerHTML = '<p class="nota">Cargando…</p>';
+  if (!raiz.classList.contains('pantalla')) contenido.innerHTML = '<p class="nota">Cargando…</p>';
   let p;
   try { p = await cargar(`data/proyectos/${encodeURIComponent(repo)}.json`); }
   catch { contenido.innerHTML = '<div class="vacio"><p>No se encontraron los datos de este proyecto. Volvé a ejecutar la acción.</p></div>'; return; }
@@ -255,11 +383,16 @@ async function vistaProyecto(repo) {
     <div class="cabecera-proyecto">
       <div><h2>${esc(p.nombre)}</h2><p>${esc(p.descripcion)}</p></div>
       <div class="enlaces"><a href="${esc(p.url)}">Ver repositorio</a>${p.project ? `<a href="${esc(p.project.url)}">Ver tablero</a>` : ''}</div>
+      <div class="hora">CodePRO Lab. Datos del ${new Date(indice.actualizado).toLocaleString('es-PY', { dateStyle: 'long', timeStyle: 'short' })}</div>
     </div>
-    ${avisos(p)}${timeline(p)}${sprint(p)}
-    <div class="columnas">
-      <section><h2>Avance</h2>${milestones(p)}${actividad(p)}</section>
-      <section><h2>Equipo</h2>${cifras(p)}${tablaEquipo(p)}</section>
+    ${avisos(p)}
+    <div class="paneles ${p.milestones.length > 1 ? 'varias' : ''}">
+      ${timeline(p)}
+      ${sprint(p)}
+      <section class="p-cifras"><h2>Resumen</h2>${cifras(p)}</section>
+      <section class="p-equipo"><h2>Equipo</h2>${tablaEquipo(p)}</section>
+      <section class="p-versiones"><h2>Versiones</h2>${milestones(p)}</section>
+      <section class="p-actividad"><h2>Actividad de las últimas 8 semanas</h2>${actividad(p)}</section>
     </div>`;
 }
 
@@ -295,7 +428,7 @@ function timeline(p) {
   const cierres = p.milestones.flatMap((m) => m.sprints || []).filter((s) => s.fin);
   const puntos = cierres.map((s) => `<div class="cierre ${s.cerrado ? 'cerrado' : ''}" style="left:${pos(s.fin)}%" title="Sprint ${esc(s.titulo)}: ${s.cerrado ? 'cerrado' : 'pendiente'}"></div>`).join('');
   const hayProyeccion = p.milestones.some((m) => m.proyectado && m.estado !== 'completo');
-  return `<div class="timeline">
+  return `<div class="timeline p-tiempo">
     <p class="veredicto">${veredicto(p)}</p>
     <div class="pista" role="img" aria-label="Línea de tiempo del proyecto desde ${fmt(inicio)} hasta ${fmt(fin)}">
       <div class="riel"></div>
@@ -315,8 +448,8 @@ function timeline(p) {
 }
 
 function milestones(p) {
-  if (!p.milestones.length) return '<div class="bloque"><h3>Versiones</h3><p class="nota">Este proyecto todavía no tiene milestones.</p></div>';
-  return `<div class="bloque"><h3>Versiones</h3>${p.milestones.map((m) => `
+  if (!p.milestones.length) return '<div class="bloque"><p class="nota">Este proyecto todavía no tiene milestones.</p></div>';
+  return `<div class="bloque auto-scroll">${p.milestones.map((m) => `
     <div class="milestone">
       <div class="linea1"><a href="${esc(m.url)}"><strong>${esc(m.titulo)}</strong></a>${estado(m.estado)}</div>
       ${barra(m.progreso)}
@@ -331,17 +464,17 @@ function tarjeta(t) {
 }
 
 function sprint(p) {
-  if (!p.sprint) return `<section class="seccion-sprint"><h2>Sprint actual</h2><p class="nota">${p.project ? 'No hay un sprint en curso en el tablero.' : 'Sin datos del tablero.'}</p></section>`;
+  if (!p.sprint) return `<section class="p-sprint"><h2>Sprint actual</h2><p class="nota">${p.project ? 'No hay un sprint en curso en el tablero.' : 'Sin datos del tablero.'}</p></section>`;
   const grupos = {};
   for (const t of p.sprint.tareas) (grupos[t.estado] ??= []).push(t);
   const orden = [...ORDEN_SPRINT, ...Object.keys(grupos).filter((e) => !ORDEN_SPRINT.includes(e))];
-  return `<section class="seccion-sprint"><h2>${esc(p.sprint.titulo)}</h2>
+  return `<section class="p-sprint"><h2>${esc(p.sprint.titulo)}</h2>
     ${avance(`Del ${fmt(p.sprint.inicio, false)} al ${fmt(p.sprint.fin, false)}`, p.sprint.progreso, `${p.sprint.hechas} de ${p.sprint.total} tareas (${p.sprint.progreso}%)`)}
     <div class="tablero">${orden.map((e) => {
       const tareas = grupos[e] || [];
       return `<div class="columna ${esc(e.toLowerCase().replace(/\s+/g, '-'))}">
       <h3>${esc(e)}<span class="cuenta">${tareas.length}</span></h3>
-      ${tareas.length ? `<ul>${tareas.map(tarjeta).join('')}</ul>` : '<p class="vacia">Sin tareas</p>'}
+      ${tareas.length ? `<ul class="auto-scroll">${tareas.map(tarjeta).join('')}</ul>` : '<p class="vacia">Sin tareas</p>'}
     </div>`; }).join('')}</div></section>`;
 }
 
@@ -357,8 +490,8 @@ function cifras(p) {
 
 function tablaEquipo(p) {
   const personas = Object.entries(p.equipo).sort(([a], [b]) => a.localeCompare(b));
-  if (!personas.length) return '<div class="bloque"><h3>Contribuciones</h3><p class="nota">Todavía no hay contribuciones registradas.</p></div>';
-  return `<div class="bloque"><h3>Contribuciones</h3><table>
+  if (!personas.length) return '<div class="bloque"><p class="nota">Todavía no hay contribuciones registradas.</p></div>';
+  return `<div class="bloque auto-scroll"><table>
     <thead><tr><th>Persona</th><th class="num">Tareas cerradas</th><th class="num">PRs fusionados</th><th class="num">Revisiones</th></tr></thead>
     <tbody>${personas.map(([login, c]) => `<tr><td><a href="https://github.com/${esc(login)}">${esc(login)}</a></td>
       <td class="num">${c.issuesCerrados}</td><td class="num">${c.prsFusionados}</td><td class="num">${c.revisiones}</td></tr>`).join('')}</tbody>
@@ -367,7 +500,7 @@ function tablaEquipo(p) {
 
 function actividad(p) {
   const max = Math.max(1, ...p.actividad.flatMap((s) => [s.issuesCerrados, s.prsFusionados]));
-  return `<div class="bloque"><h3>Actividad de las últimas 8 semanas</h3>
+  return `<div class="bloque">
     <div class="grafico" role="img" aria-label="Tareas cerradas y PRs fusionados por semana">${p.actividad.map((s) => `
       <div class="semana" title="Semana del ${fmt(s.semana, false)}: ${s.issuesCerrados} tareas, ${s.prsFusionados} PRs">
         <div class="barra issues" style="height:${(s.issuesCerrados / max) * 100}%"></div>
