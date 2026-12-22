@@ -18,6 +18,15 @@ Seguí la [guía para armar un proyecto nuevo](GUIA-NUEVO-PROYECTO.md). El proye
 
 En lugar del topic, también se puede registrar el repo en `config-proyectos.json`, con su nombre, descripción y fecha de inicio.
 
+## Modo pantalla
+
+Para dejarlo fijo en un monitor, tocá **Modo pantalla** o abrí directamente:
+
+- `https://code-pro-lab.github.io/dashboard/?pantalla` muestra los proyectos por turnos, un minuto cada uno.
+- `https://code-pro-lab.github.io/dashboard/?pantalla#compalab` deja fijo un proyecto.
+
+Entra todo en una sola vista y lo que no cabe se desplaza solo. Vuelve a leer los datos cada 10 minutos. Se sale con Esc.
+
 ## Cómo se calcula
 
 - **Avance del sprint:** tareas en *Done* o cerradas sobre el total de tareas del sprint actual del tablero.
