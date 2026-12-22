@@ -107,6 +107,9 @@
   .marca-t.proy .punto { background: var(--superficie); border: 3px dashed var(--atrasado); }
   .marca-t.proy.ok .punto { border-color: var(--en-tiempo); }
   .marca-t .etiqueta { position: absolute; top: -1.1rem; font-size: .8rem; font-weight: 700; white-space: nowrap; }
+  .marca-t .etiqueta.al-borde { right: 0; }
+  .cierre { position: absolute; top: 1.375rem; width: .5rem; height: .5rem; border-radius: 50%; transform: translateX(-50%); background: var(--superficie); border: 2px solid var(--glaciar); }
+  .cierre.cerrado { background: var(--en-tiempo); border-color: var(--superficie); width: .75rem; height: .75rem; top: 1.25rem; }
   .hoy { position: absolute; top: .4rem; bottom: -.2rem; width: 2px; background: var(--tinta); transform: translateX(-1px); }
   .hoy span { position: absolute; top: 2.9rem; left: 50%; transform: translateX(-50%); font-size: .8rem; font-weight: 700; white-space: nowrap; }
   .extremos { display: flex; justify-content: space-between; color: var(--tenue); font-size: .85rem; margin-top: 1.6rem; }
@@ -122,10 +125,21 @@
   .milestone .linea1 { display: flex; justify-content: space-between; gap: 1rem; margin-bottom: .4rem; }
   .milestone .detalle { color: var(--tenue); font-size: .9rem; margin-top: .35rem; }
 
-  .sprint { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
-  .estado-sprint { background: var(--superficie); border-radius: 8px; padding: .75rem; }
-  .estado-sprint h4 { margin: 0 0 .4rem; font-size: .95rem; display: flex; justify-content: space-between; }
-  .estado-sprint ul { margin: 0; padding-left: 1.1rem; font-size: .9rem; color: var(--tenue); }
+  .seccion-sprint { margin-bottom: 2.5rem; }
+  .tablero { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1rem; margin-top: 1.25rem; align-items: stretch; }
+  .columna { --tono: var(--tenue); background: color-mix(in srgb, var(--tono) 12%, var(--fondo)); border-top: 4px solid var(--tono); border-radius: 10px; padding: .85rem; min-height: 9rem; }
+  .columna.in-progress { --tono: var(--glaciar); }
+  .columna.done { --tono: var(--en-tiempo); }
+  .columna h3 { font-size: 1rem; font-weight: 700; display: flex; justify-content: space-between; align-items: center; margin-bottom: .75rem; }
+  .columna h3 .cuenta { background: var(--superficie); border-radius: 99px; padding: .15rem .6rem; font-size: .85rem; }
+  .columna ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; }
+  .tarjeta { background: var(--superficie); border: 1px solid var(--linea); border-radius: 8px; padding: .7rem .8rem; box-shadow: 0 1px 2px rgb(0 0 0 / .08); overflow-wrap: anywhere; }
+  .tarjeta a { color: var(--tinta); text-decoration: none; }
+  .tarjeta a:hover { text-decoration: underline; }
+  .tarjeta .pie { display: flex; flex-wrap: wrap; gap: .25rem .75rem; margin-top: .5rem; color: var(--tenue); font-size: .8rem; }
+  .persona { display: inline-flex; align-items: center; gap: .3rem; }
+  .persona img { width: 1.25rem; height: 1.25rem; border-radius: 50%; }
+  .columna .vacia { margin: 0; color: var(--tenue); font-size: .9rem; }
 
   .cifras { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin: 0; }
   .cifras div { background: var(--superficie); border-radius: 8px; padding: .85rem 1rem; }
@@ -135,6 +149,7 @@
   table { width: 100%; border-collapse: collapse; font-size: .95rem; }
   th, td { text-align: left; padding: .55rem .4rem; border-bottom: 1px solid var(--linea); }
   th { color: var(--tenue); font-weight: 400; }
+  td:first-child { overflow-wrap: anywhere; }
   td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 
   .grafico { display: grid; grid-template-columns: repeat(8, 1fr); gap: .5rem; align-items: end; height: 9rem; }
@@ -167,7 +182,7 @@ const ESTADOS = {
   'completo': 'Completo',
   'sin-datos': 'Sin fechas aún',
 };
-const ORDEN_SPRINT = ['Todo', 'In progress', 'In review', 'Done'];
+const ORDEN_SPRINT = ['Backlog', 'In progress', 'Done'];
 const contenido = document.getElementById('contenido');
 const selector = document.getElementById('selector');
 let indice = null;
@@ -241,10 +256,10 @@ async function vistaProyecto(repo) {
       <div><h2>${esc(p.nombre)}</h2><p>${esc(p.descripcion)}</p></div>
       <div class="enlaces"><a href="${esc(p.url)}">Ver repositorio</a>${p.project ? `<a href="${esc(p.project.url)}">Ver tablero</a>` : ''}</div>
     </div>
-    ${avisos(p)}${timeline(p)}
+    ${avisos(p)}${timeline(p)}${sprint(p)}
     <div class="columnas">
-      <section><h2>Avance</h2>${milestones(p)}${sprint(p)}</section>
-      <section><h2>Equipo</h2>${cifras(p)}${tablaEquipo(p)}${actividad(p)}</section>
+      <section><h2>Avance</h2>${milestones(p)}${actividad(p)}</section>
+      <section><h2>Equipo</h2>${cifras(p)}${tablaEquipo(p)}</section>
     </div>`;
 }
 
@@ -258,6 +273,7 @@ function veredicto(p) {
   const ms = p.milestones.find((m) => m.estado !== 'completo' && m.total);
   if (p.estado === 'completo') return 'Todas las versiones planificadas están completas.';
   if (!ms) return 'Todavía no hay versiones con tareas asignadas para estimar el avance.';
+  if (ms.unidad === 'sprints') return `${ms.titulo} lleva ${ms.cerrados} de ${ms.total} sprints completados${ms.planificado ? `, con fecha objetivo el ${fmt(ms.planificado)}` : ''}.`;
   if (!ms.planificado) return `${ms.titulo} lleva ${ms.progreso}% completado. Falta definir su fecha objetivo.`;
   if (!ms.proyectado) return `${ms.titulo} lleva ${ms.progreso}% completado, con fecha objetivo el ${fmt(ms.planificado)}. Aún no hay ritmo suficiente para proyectar.`;
   const dif = diasEntre(ms.planificado, ms.proyectado);
@@ -267,28 +283,33 @@ function veredicto(p) {
 
 function timeline(p) {
   const hoy = new Date().toISOString().slice(0, 10);
-  const fechas = [p.inicio, hoy, ...p.milestones.flatMap((m) => [m.planificado, m.proyectado])].filter(Boolean).sort();
+  const fechas = [p.inicio, hoy, ...p.milestones.flatMap((m) => [m.planificado, m.proyectado, ...(m.sprints || []).map((s) => s.fin)])].filter(Boolean).sort();
   const inicio = fechas[0];
   const fin = fechas.at(-1);
   const total = Math.max(diasEntre(inicio, fin), 1);
   const pos = (f) => Math.min(100, Math.max(0, (diasEntre(inicio, f) / total) * 100));
   const marcas = p.milestones.flatMap((m) => [
-    m.planificado && `<div class="marca-t plan" style="left:${pos(m.planificado)}%" title="${esc(m.titulo)} planificado: ${fmt(m.planificado)}"><span class="etiqueta">${esc(m.titulo)}</span><span class="punto"></span></div>`,
+    m.planificado && `<div class="marca-t plan" style="left:${pos(m.planificado)}%" title="${esc(m.titulo)} planificado: ${fmt(m.planificado)}"><span class="etiqueta ${pos(m.planificado) > 90 ? 'al-borde' : ''}">${esc(m.titulo)}</span><span class="punto"></span></div>`,
     m.proyectado && m.estado !== 'completo' && `<div class="marca-t proy ${m.estado === 'atrasado' ? '' : 'ok'}" style="left:${pos(m.proyectado)}%" title="${esc(m.titulo)} proyectado: ${fmt(m.proyectado)}"><span class="punto"></span></div>`,
   ]).filter(Boolean).join('');
+  const cierres = p.milestones.flatMap((m) => m.sprints || []).filter((s) => s.fin);
+  const puntos = cierres.map((s) => `<div class="cierre ${s.cerrado ? 'cerrado' : ''}" style="left:${pos(s.fin)}%" title="Sprint ${esc(s.titulo)}: ${s.cerrado ? 'cerrado' : 'pendiente'}"></div>`).join('');
+  const hayProyeccion = p.milestones.some((m) => m.proyectado && m.estado !== 'completo');
   return `<div class="timeline">
     <p class="veredicto">${veredicto(p)}</p>
     <div class="pista" role="img" aria-label="Línea de tiempo del proyecto desde ${fmt(inicio)} hasta ${fmt(fin)}">
       <div class="riel"></div>
       <div class="transcurrido" style="width:${pos(hoy)}%"></div>
       <div class="hoy" style="left:${pos(hoy)}%"><span>Hoy</span></div>
-      ${marcas}
+      ${puntos}${marcas}
     </div>
     <div class="extremos"><span>Inicio ${fmt(inicio)}</span><span>${fmt(fin)}</span></div>
     <div class="leyenda">
       <span><i style="background:var(--tinta)"></i>Fecha planificada</span>
-      <span><i style="border:2px dashed var(--en-tiempo)"></i>Proyección en tiempo</span>
-      <span><i style="border:2px dashed var(--atrasado)"></i>Proyección con atraso</span>
+      ${cierres.length ? `<span><i style="background:var(--en-tiempo)"></i>Sprint cerrado</span>
+      <span><i style="border:2px solid var(--glaciar)"></i>Sprint pendiente</span>` : ''}
+      ${hayProyeccion ? `<span><i style="border:2px dashed var(--en-tiempo)"></i>Proyección en tiempo</span>
+      <span><i style="border:2px dashed var(--atrasado)"></i>Proyección con atraso</span>` : ''}
     </div>
   </div>`;
 }
@@ -299,21 +320,29 @@ function milestones(p) {
     <div class="milestone">
       <div class="linea1"><a href="${esc(m.url)}"><strong>${esc(m.titulo)}</strong></a>${estado(m.estado)}</div>
       ${barra(m.progreso)}
-      <div class="detalle">${m.cerrados} de ${m.total} tareas (${m.progreso}%). Planificado: ${fmt(m.planificado)}. Proyectado: ${fmt(m.proyectado)}.</div>
+      <div class="detalle">${m.cerrados} de ${m.total} ${m.unidad || 'tareas'} (${m.progreso}%). Planificado: ${fmt(m.planificado)}.${m.proyectado && m.estado !== 'completo' ? ` Proyectado: ${fmt(m.proyectado)}.` : ''}</div>
     </div>`).join('')}</div>`;
 }
 
+function tarjeta(t) {
+  const personas = (t.responsables || []).map((r) => `<span class="persona"><img src="https://github.com/${encodeURIComponent(r)}.png?size=40" alt="" loading="lazy" onerror="this.remove()">${esc(r)}</span>`).join('');
+  return `<li class="tarjeta">${t.url ? `<a href="${esc(t.url)}">${esc(t.titulo)}</a>` : esc(t.titulo)}
+    <div class="pie">${t.numero ? `<span>#${t.numero}</span>` : ''}${personas || '<span>Sin asignar</span>'}</div></li>`;
+}
+
 function sprint(p) {
-  if (!p.sprint) return '<div class="bloque"><h3>Sprint actual</h3><p class="nota">' + (p.project ? 'No hay un sprint en curso en el tablero.' : 'Sin datos del tablero.') + '</p></div>';
+  if (!p.sprint) return `<section class="seccion-sprint"><h2>Sprint actual</h2><p class="nota">${p.project ? 'No hay un sprint en curso en el tablero.' : 'Sin datos del tablero.'}</p></section>`;
   const grupos = {};
   for (const t of p.sprint.tareas) (grupos[t.estado] ??= []).push(t);
   const orden = [...ORDEN_SPRINT, ...Object.keys(grupos).filter((e) => !ORDEN_SPRINT.includes(e))];
-  return `<div class="bloque"><h3>${esc(p.sprint.titulo)}, del ${fmt(p.sprint.inicio, false)} al ${fmt(p.sprint.fin, false)}</h3>
-    ${avance('Avance del sprint', p.sprint.progreso, `${p.sprint.hechas} de ${p.sprint.total} tareas (${p.sprint.progreso}%)`)}
-    <div class="sprint" style="margin-top:1rem">${orden.map((e) => `<div class="estado-sprint">
-      <h4><span>${esc(e)}</span><span>${(grupos[e] || []).length}</span></h4>
-      <ul>${(grupos[e] || []).map((t) => `<li>${t.url ? `<a href="${esc(t.url)}">${esc(t.titulo)}</a>` : esc(t.titulo)}</li>`).join('')}</ul>
-    </div>`).join('')}</div></div>`;
+  return `<section class="seccion-sprint"><h2>${esc(p.sprint.titulo)}</h2>
+    ${avance(`Del ${fmt(p.sprint.inicio, false)} al ${fmt(p.sprint.fin, false)}`, p.sprint.progreso, `${p.sprint.hechas} de ${p.sprint.total} tareas (${p.sprint.progreso}%)`)}
+    <div class="tablero">${orden.map((e) => {
+      const tareas = grupos[e] || [];
+      return `<div class="columna ${esc(e.toLowerCase().replace(/\s+/g, '-'))}">
+      <h3>${esc(e)}<span class="cuenta">${tareas.length}</span></h3>
+      ${tareas.length ? `<ul>${tareas.map(tarjeta).join('')}</ul>` : '<p class="vacia">Sin tareas</p>'}
+    </div>`; }).join('')}</div></section>`;
 }
 
 function cifras(p) {

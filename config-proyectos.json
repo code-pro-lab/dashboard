@@ -2,6 +2,9 @@
   "compalab": {
     "nombre": "CompaLab",
     "descripcion": "Compañeros de trabajo virtuales con personalidad propia",
-    "fechaInicio": "2026-11-24"
+    "fechaInicio": "2026-11-24",
+    "alias": {
+      "pederseo-dev": "pederseo-academy"
+    }
   }
 }
