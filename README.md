@@ -14,14 +14,9 @@ El dashboard queda en `https://code-pro-lab.github.io/dashboard/`.
 
 ## Cómo sumar un proyecto
 
-En el repo del proyecto:
+Seguí la [guía para armar un proyecto nuevo](GUIA-NUEVO-PROYECTO.md). El proyecto aparece en la siguiente actualización diaria.
 
-1. Agregar el topic `codepro-lab-proyecto` (⚙️ junto a *About*), o sumar el repo en `config-proyectos.json` de este repo.
-2. Crear los milestones de cada versión (`v1`, `v2`…) con su fecha objetivo y asignarles sus issues.
-3. Vincular el Project con plantilla *Iterative development*.
-4. Opcional: agregar un `proyecto.json` en la raíz (ver `proyecto.ejemplo.json`) con el nombre visible, la descripción, el equipo y la fecha de inicio.
-
-El proyecto aparece en el dashboard en la siguiente actualización diaria.
+En lugar del topic, también se puede registrar el repo en `config-proyectos.json`, con su nombre, descripción y fecha de inicio.
 
 ## Cómo se calcula
 
@@ -31,5 +26,5 @@ El proyecto aparece en el dashboard en la siguiente actualización diaria.
 - **Con atraso:** la fecha proyectada supera la fecha planificada del milestone.
 - **Historial:** cada ejecución guarda la foto del día en `data/historial/`.
 - **Fallas:** si un proyecto no se puede leer, se conservan sus últimos datos y se avisa en la página.
-- **Cierres de sprint:** los issues con la etiqueta `progress` y un título como `21 dic – 15 ene (10 dias)` marcan sprints, no tareas. Si un milestone los tiene, su avance es sprints cerrados sobre el total y no se muestra proyección. Figura con atraso si vence un sprint o el milestone sin cerrarse.
+- **Cierres de sprint:** los issues con la etiqueta `progress` y un título como `21 dic – 15 ene (10 dias)` marcan sprints, no tareas. Si un milestone los tiene, su avance es sprints cerrados sobre el total y no se muestra proyección. La fecha final es la del último sprint, no la del milestone. Figura con atraso si un sprint vence sin cerrarse.
 - **Alias:** en `config-proyectos.json`, `alias` une varias cuentas de una misma persona.

@@ -130,6 +130,8 @@ async function recolectarRepo(repo, hoy, base = {}) {
       .map((i) => ({ titulo: i.title, url: i.url, fin: finDelTitulo(i.title, i.createdAt), cerrado: i.state === 'CLOSED' }))
       .sort((a, b) => (a.fin || '9').localeCompare(b.fin || '9'));
     const porSprints = sprints.length > 0;
+    // La fecha final es la del último sprint; si no hay sprints, la del milestone.
+    const planificado = sprints.map((s) => s.fin).filter(Boolean).at(-1) || (m.dueOn ? fechaISO(m.dueOn) : null);
     const propios = todos.filter((i) => i.milestone?.title === m.title && esCierre(i) === porSprints);
     const cerrados = propios.filter((i) => i.state === 'CLOSED').length;
     const abiertos = propios.length - cerrados;
@@ -139,7 +141,7 @@ async function recolectarRepo(repo, hoy, base = {}) {
     let estado = 'sin-datos';
     if (propios.length && abiertos === 0) estado = 'completo';
     else if (porSprints) {
-      const vencido = [...sprints.filter((s) => !s.cerrado).map((s) => s.fin), m.dueOn && fechaISO(m.dueOn)].some((f) => f && f < fechaISO(hoy));
+      const vencido = sprints.some((s) => !s.cerrado && s.fin && s.fin < fechaISO(hoy));
       estado = vencido ? 'atrasado' : 'en-tiempo';
     } else if (m.dueOn && proyectado) estado = proyectado > fechaISO(m.dueOn) ? 'atrasado' : 'en-tiempo';
     else if (m.dueOn && fechaISO(m.dueOn) < fechaISO(hoy) && abiertos > 0) estado = 'atrasado';
@@ -147,7 +149,7 @@ async function recolectarRepo(repo, hoy, base = {}) {
       titulo: m.title,
       descripcion: m.description || '',
       url: m.url,
-      planificado: m.dueOn ? fechaISO(m.dueOn) : null,
+      planificado,
       proyectado,
       unidad: porSprints ? 'sprints' : 'tareas',
       sprints,
