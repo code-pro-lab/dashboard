@@ -49,7 +49,7 @@
   a:focus-visible, select:focus-visible { outline: 3px solid var(--glaciar); outline-offset: 2px; }
   .contenedor { max-width: 1080px; margin: 0 auto; padding: 0 1.25rem; }
 
-  header { padding: 2.5rem 0 1.5rem; }
+  header.contenedor { padding-top: 2.5rem; padding-bottom: 1.5rem; }
   .marca { color: var(--tenue); margin: 0 0 .25rem; }
   h1, h2, h3 { font-family: var(--titulo); line-height: 1.15; margin: 0; }
   h1 { font-size: clamp(2rem, 5vw, 3.25rem); font-weight: 700; letter-spacing: -.02em; }
@@ -63,7 +63,7 @@
   }
   .actualizado { color: var(--tenue); font-size: .9rem; margin: 0; }
 
-  main { padding: 1.5rem 1.25rem 4rem; }
+  main.contenedor { padding-top: 1.5rem; padding-bottom: 4rem; }
   .vacio { background: var(--superficie); border: 1px dashed var(--linea); border-radius: 8px; padding: 2rem; }
 
   /* Vista general */
@@ -86,6 +86,10 @@
   .estado.atrasado { color: var(--atrasado); }
   .estado.completo { color: var(--completo); }
   .estado.sin-datos { color: var(--tenue); }
+
+  .avance + .avance { margin-top: .75rem; }
+  .avance .linea { display: flex; justify-content: space-between; gap: 1rem; font-size: .9rem; margin-bottom: .25rem; }
+  .avisos { margin: 0 0 1.5rem; padding: .85rem 1rem .85rem 2rem; border: 1px solid var(--linea); border-radius: 8px; color: var(--tenue); }
 
   /* Vista de proyecto */
   .cabecera-proyecto { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; align-items: end; margin-bottom: 2rem; }
@@ -175,6 +179,9 @@ const diasEntre = (a, b) => Math.round((aFecha(b) - aFecha(a)) / 864e5);
 const estado = (e) => `<span class="estado ${esc(e)}">${ESTADOS[e] || ESTADOS['sin-datos']}</span>`;
 const barra = (p) => `<div class="progreso" role="img" aria-label="${p}% completado"><span style="width:${p}%"></span></div>`;
 
+const avance = (titulo, p, detalle) => `<div class="avance"><div class="linea"><strong>${esc(titulo)}</strong><span>${detalle}</span></div>${barra(p)}</div>`;
+const avanceSprint = (s) => avance(s.titulo, s.progreso, `${s.hechas} de ${s.total} tareas, hasta el ${fmt(s.fin, false)}`);
+
 async function cargar(ruta) {
   const res = await fetch(ruta, { cache: 'no-store' });
   if (!res.ok) throw new Error(ruta);
@@ -214,8 +221,9 @@ function vistaGeneral() {
   contenido.innerHTML = `<h2 class="solo-lectores">Todos los proyectos</h2><ul class="lista-proyectos">${
     indice.proyectos.map((p) => `<li><a class="fila" href="#${encodeURIComponent(p.repo)}">
       <div><h3>${esc(p.nombre)}</h3><p>${esc(p.descripcion)}</p></div>
-      <div>${barra(p.progreso)}
-        <div class="fechas-fila">${p.progreso}% completado. Inicio ${fmt(p.inicio)}, fin planificado ${fmt(p.finPlanificado)}</div></div>
+      <div>${p.sprint ? avanceSprint(p.sprint) : ''}
+        ${p.conVersiones ? avance('Versiones', p.progreso, `${p.progreso}%`) : ''}
+        <div class="fechas-fila">${p.desactualizado ? 'Con datos de una actualización anterior. ' : ''}Inicio ${fmt(p.inicio)}, fin planificado ${fmt(p.finPlanificado)}</div></div>
       ${estado(p.estado)}
     </a></li>`).join('')
   }</ul>`;
@@ -233,11 +241,17 @@ async function vistaProyecto(repo) {
       <div><h2>${esc(p.nombre)}</h2><p>${esc(p.descripcion)}</p></div>
       <div class="enlaces"><a href="${esc(p.url)}">Ver repositorio</a>${p.project ? `<a href="${esc(p.project.url)}">Ver tablero</a>` : ''}</div>
     </div>
-    ${timeline(p)}
+    ${avisos(p)}${timeline(p)}
     <div class="columnas">
       <section><h2>Avance</h2>${milestones(p)}${sprint(p)}</section>
       <section><h2>Equipo</h2>${cifras(p)}${tablaEquipo(p)}${actividad(p)}</section>
     </div>`;
+}
+
+function avisos(p) {
+  const lista = [...(p.avisos || [])];
+  if (p.desactualizado) lista.unshift(`La última actualización falló. Estos datos son del ${fmt(p.actualizado)}.`);
+  return lista.length ? `<ul class="avisos">${lista.map((a) => `<li>${esc(a)}</li>`).join('')}</ul>` : '';
 }
 
 function veredicto(p) {
@@ -290,12 +304,13 @@ function milestones(p) {
 }
 
 function sprint(p) {
-  if (!p.sprint) return '<div class="bloque"><h3>Sprint actual</h3><p class="nota">No hay un sprint en curso en el tablero.</p></div>';
+  if (!p.sprint) return '<div class="bloque"><h3>Sprint actual</h3><p class="nota">' + (p.project ? 'No hay un sprint en curso en el tablero.' : 'Sin datos del tablero.') + '</p></div>';
   const grupos = {};
   for (const t of p.sprint.tareas) (grupos[t.estado] ??= []).push(t);
   const orden = [...ORDEN_SPRINT, ...Object.keys(grupos).filter((e) => !ORDEN_SPRINT.includes(e))];
   return `<div class="bloque"><h3>${esc(p.sprint.titulo)}, del ${fmt(p.sprint.inicio, false)} al ${fmt(p.sprint.fin, false)}</h3>
-    <div class="sprint">${orden.map((e) => `<div class="estado-sprint">
+    ${avance('Avance del sprint', p.sprint.progreso, `${p.sprint.hechas} de ${p.sprint.total} tareas (${p.sprint.progreso}%)`)}
+    <div class="sprint" style="margin-top:1rem">${orden.map((e) => `<div class="estado-sprint">
       <h4><span>${esc(e)}</span><span>${(grupos[e] || []).length}</span></h4>
       <ul>${(grupos[e] || []).map((t) => `<li>${t.url ? `<a href="${esc(t.url)}">${esc(t.titulo)}</a>` : esc(t.titulo)}</li>`).join('')}</ul>
     </div>`).join('')}</div></div>`;
