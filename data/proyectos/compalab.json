@@ -201,7 +201,7 @@
       "prsFusionados": 0
     }
   ],
-  "actualizado": "2026-12-24T09:38:48.621Z",
+  "actualizado": "2026-12-25T16:06:20.581Z",
   "historial": [
     {
       "fecha": "2026-12-22",
@@ -217,6 +217,12 @@
     },
     {
       "fecha": "2026-12-24",
+      "progreso": 29,
+      "issuesAbiertos": 9,
+      "issuesCerrados": 22
+    },
+    {
+      "fecha": "2026-12-25",
       "progreso": 29,
       "issuesAbiertos": 9,
       "issuesCerrados": 22
