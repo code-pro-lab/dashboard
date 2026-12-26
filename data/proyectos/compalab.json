@@ -20,7 +20,7 @@
     "prsAbiertos": 1,
     "prsFusionados": 11,
     "horasPromedioMerge": 37,
-    "velocidadSemanal": 5.5
+    "velocidadSemanal": 4.3
   },
   "milestones": [
     {
@@ -201,7 +201,7 @@
       "prsFusionados": 0
     }
   ],
-  "actualizado": "2026-12-25T16:06:20.581Z",
+  "actualizado": "2026-12-26T15:24:44.599Z",
   "historial": [
     {
       "fecha": "2026-12-22",
@@ -223,6 +223,12 @@
     },
     {
       "fecha": "2026-12-25",
+      "progreso": 29,
+      "issuesAbiertos": 9,
+      "issuesCerrados": 22
+    },
+    {
+      "fecha": "2026-12-26",
       "progreso": 29,
       "issuesAbiertos": 9,
       "issuesCerrados": 22
