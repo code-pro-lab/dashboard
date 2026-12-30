@@ -1,6 +1,6 @@
 {
   "org": "code-pro-lab",
-  "actualizado": "2026-12-29T16:53:15.907Z",
+  "actualizado": "2026-12-30T19:28:20.761Z",
   "proyectos": [
     {
       "repo": "compalab",
@@ -17,8 +17,8 @@
         "titulo": "sprint 3 (10 dias)",
         "fin": "2027-01-15",
         "total": 4,
-        "hechas": 0,
-        "progreso": 0
+        "hechas": 1,
+        "progreso": 25
       }
     }
   ]

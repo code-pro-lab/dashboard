@@ -15,11 +15,11 @@
   "avisos": [],
   "progreso": 29,
   "resumen": {
-    "issuesAbiertos": 9,
-    "issuesCerrados": 22,
-    "prsAbiertos": 2,
-    "prsFusionados": 11,
-    "horasPromedioMerge": 37,
+    "issuesAbiertos": 8,
+    "issuesCerrados": 23,
+    "prsAbiertos": 0,
+    "prsFusionados": 13,
+    "horasPromedioMerge": 35,
     "velocidadSemanal": 4.3
   },
   "milestones": [
@@ -85,19 +85,9 @@
     "inicio": "2026-12-21",
     "fin": "2027-01-15",
     "total": 4,
-    "hechas": 0,
-    "progreso": 0,
+    "hechas": 1,
+    "progreso": 25,
     "tareas": [
-      {
-        "titulo": "Usuarios, compañeros, historial y auditoría",
-        "numero": 33,
-        "url": "https://github.com/code-pro-lab/compalab/issues/33",
-        "responsables": [
-          "katherinevarela775"
-        ],
-        "estado": "In progress",
-        "hecha": false
-      },
       {
         "titulo": "Front: login y panel de RRHH de IA",
         "numero": 35,
@@ -105,6 +95,16 @@
         "responsables": [
           "CarlosScura",
           "araortigoza"
+        ],
+        "estado": "Done",
+        "hecha": true
+      },
+      {
+        "titulo": "Usuarios, compañeros, historial y auditoría",
+        "numero": 33,
+        "url": "https://github.com/code-pro-lab/compalab/issues/33",
+        "responsables": [
+          "katherinevarela775"
         ],
         "estado": "In progress",
         "hecha": false
@@ -134,18 +134,18 @@
   },
   "equipo": {
     "CarlosScura": {
-      "issuesCerrados": 4,
-      "prsFusionados": 0,
+      "issuesCerrados": 5,
+      "prsFusionados": 1,
       "revisiones": 3
     },
     "araortigoza": {
-      "issuesCerrados": 2,
+      "issuesCerrados": 3,
       "prsFusionados": 0,
       "revisiones": 0
     },
     "katherinevarela775": {
       "issuesCerrados": 2,
-      "prsFusionados": 0,
+      "prsFusionados": 1,
       "revisiones": 0
     },
     "NicolasFleitas": {
@@ -197,11 +197,11 @@
     },
     {
       "semana": "2026-12-28",
-      "issuesCerrados": 0,
-      "prsFusionados": 0
+      "issuesCerrados": 1,
+      "prsFusionados": 2
     }
   ],
-  "actualizado": "2026-12-29T16:53:15.907Z",
+  "actualizado": "2026-12-30T19:28:20.761Z",
   "historial": [
     {
       "fecha": "2026-12-22",
@@ -250,6 +250,12 @@
       "progreso": 29,
       "issuesAbiertos": 9,
       "issuesCerrados": 22
+    },
+    {
+      "fecha": "2026-12-30",
+      "progreso": 29,
+      "issuesAbiertos": 8,
+      "issuesCerrados": 23
     }
   ]
 }
